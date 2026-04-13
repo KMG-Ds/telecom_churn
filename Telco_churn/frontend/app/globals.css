@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  @apply bg-background text-foreground antialiased;
+}
+
+.gradient-hero {
+  background: radial-gradient(
+      1200px 500px at 20% -10%,
+      rgba(109, 94, 252, 0.35),
+      transparent 60%
+    ),
+    radial-gradient(
+      900px 450px at 90% -20%,
+      rgba(16, 185, 129, 0.15),
+      transparent 60%
+    ),
+    #09090b;
+}

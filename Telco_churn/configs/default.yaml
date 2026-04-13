@@ -1,0 +1,82 @@
+# Paths are relative to the repository root unless overridden via TELCO_CHURN_ROOT.
+paths:
+  repo_root: "."
+  raw_data: "Telco_customer_churn.xlsx"
+  artifacts_dir: "artifacts"
+  model_artifact: "artifacts/churn_model.joblib"
+  metrics_file: "artifacts/metrics.json"
+  processed_data_dir: "data/processed"
+
+# Internal names (after load_raw rename). See project_brief leakage policy.
+target:
+  column: churn_value
+
+excluded_from_features:
+  - churn_label
+  - churn_value
+  - churn_score
+  - churn_reason
+  - cltv
+  - customer_id
+  - zip_code
+  - latitude
+  - longitude
+  - lat_long
+  - city
+  - state
+  - country
+  - count
+
+random_seed: 42
+
+splits:
+  train: 0.7
+  validation: 0.15
+  test: 0.15
+
+# Phase 1 pipeline behavior (config-driven).
+data_pipeline:
+  drop_redundant_columns:
+    - lat_long
+  drop_constant_columns: true
+
+# Row-safe engineered columns (no target / leakage). Applied before splitting.
+feature_engineering:
+  enabled: true
+
+# Phase 2 sklearn preprocessing (no estimator). Fitted only on training X.
+preprocessing:
+  scale_numeric: true
+  numeric_imputer_strategy: median
+  categorical_imputer_strategy: most_frequent
+  ohe:
+    handle_unknown: ignore
+    sparse_output: false
+
+# Reference metrics: same split, no engineered features, fixed RF (pre-improvement baseline).
+baseline_reference:
+  description: >-
+    RandomForest (300 trees, unlimited depth, class_weight=balanced), no engineered features.
+    Matches the previous production baseline before feature engineering and multi-model tuning.
+  random_forest:
+    n_estimators: 300
+    max_depth: null
+
+# Estimators + search + evaluation.
+modeling:
+  random_seed: null
+  logistic_regression:
+    max_iter: 3000
+    class_weight: balanced
+  random_forest:
+    n_jobs: -1
+    class_weight: balanced
+  threshold_tuning:
+    min: 0.01
+    max: 0.99
+    steps: 99
+  hyperparam_search:
+    # RandomizedSearchCV trials per model (× cv_splits folds on train only).
+    n_iter: 18
+    cv_splits: 3
+    scoring: average_precision
